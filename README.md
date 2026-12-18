@@ -95,11 +95,37 @@ rag search examples/sample_notes.md "topic particles"
 The CLI is intentionally local-only. It is useful for inspecting loaders,
 chunking behavior, and retrieval results without configuring an LLM provider.
 
+## Interactive Demo
+
+Install the optional Streamlit dependency and start the local demo:
+
+```bash
+uv sync --extra dev --extra demo
+uv run streamlit run examples/streamlit_app.py
+```
+
+The demo lets you upload TXT or Markdown files, paste text, and search the
+indexed chunks in your browser. Local search uses the built-in hashing
+embeddings and does not require an API key. To generate answers, configure an
+OpenAI or Anthropic model in the interface and install its optional SDK:
+
+```bash
+uv sync --extra dev --extra demo --extra openai
+# or
+uv sync --extra dev --extra demo --extra anthropic
+```
+
+The API key is not written to a file, but is held in the local Streamlit
+session and sent to the selected provider. Run the demo only locally or on a
+trusted network. The document index is in memory and is cleared when the
+session ends.
+
 ## Examples
 
 Runnable examples live in [`examples/`](examples/):
 
 - `local_search.py`
+- `streamlit_app.py`
 - `callable_llm.py`
 - `persistent_sqlite_index.py`
 - `openai_adapter.py`
