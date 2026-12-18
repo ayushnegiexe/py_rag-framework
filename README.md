@@ -100,19 +100,20 @@ chunking behavior, and retrieval results without configuring an LLM provider.
 Install the optional Streamlit dependency and start the local demo:
 
 ```bash
-uv sync --extra dev --extra demo
-uv run streamlit run examples/streamlit_app.py
+uv run --extra demo --extra ocr streamlit run examples/streamlit_app.py
 ```
 
-The demo lets you upload TXT or Markdown files, paste text, and search the
-indexed chunks in your browser. Local search uses the built-in hashing
-embeddings and does not require an API key. To generate answers, configure an
-OpenAI or Anthropic model in the interface and install its optional SDK:
+The demo lets you upload TXT or Markdown files, paste text, or upload an image
+for OCR, then search the indexed chunks in your browser. Image OCR also
+requires the Tesseract executable to be installed and available on `PATH`.
+Local search uses the built-in hashing embeddings and does not require an API
+key. To generate answers, configure an OpenAI or Anthropic model in the
+interface and install its optional SDK:
 
 ```bash
-uv sync --extra dev --extra demo --extra openai
+uv run --extra demo --extra ocr --extra openai streamlit run examples/streamlit_app.py
 # or
-uv sync --extra dev --extra demo --extra anthropic
+uv run --extra demo --extra ocr --extra anthropic streamlit run examples/streamlit_app.py
 ```
 
 The API key is not written to a file, but is held in the local Streamlit

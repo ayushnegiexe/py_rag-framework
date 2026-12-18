@@ -1,10 +1,13 @@
 """Interactive Streamlit demo for local document search."""
 
 import importlib
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import streamlit as st
 
 from rag import RAG, AnthropicLLM, OpenAILLM
+from rag.exceptions import RAGError
 
 
 def _create_llm(provider: str, model: str, api_key: str) -> OpenAILLM | AnthropicLLM:
@@ -101,7 +104,9 @@ if st.session_state.get("llm_provider"):
 else:
     st.caption("Answer generation is not configured.")
 
-upload_tab, paste_tab = st.tabs(["Upload a file", "Paste text"])
+upload_tab, paste_tab, ocr_tab = st.tabs(
+    ["Upload a file", "Paste text", "OCR an image"]
+)
 
 with upload_tab:
     with st.form("upload_document"):
@@ -140,6 +145,37 @@ with paste_tab:
     if paste_submitted:
         _add_document(rag, pasted_text, pasted_source.strip() or "Pasted text")
 
+with ocr_tab:
+    st.caption(
+        "Upload a clear image with printed text. OCR needs the `ocr` extra and "
+        "the Tesseract executable installed and available on PATH."
+    )
+    with st.form("upload_ocr_image"):
+        uploaded_image = st.file_uploader(
+            "Choose an image",
+            type=["png", "jpg", "jpeg", "tif", "tiff", "bmp"],
+        )
+        ocr_submitted = st.form_submit_button("Extract text and add to index")
+
+    if ocr_submitted:
+        if uploaded_image is None:
+            st.warning("Choose an image first.")
+        else:
+            image_name = Path(uploaded_image.name).name
+            try:
+                with TemporaryDirectory(prefix="rag-ocr-") as temporary_directory:
+                    image_path = Path(temporary_directory) / image_name
+                    image_path.write_bytes(uploaded_image.getvalue())
+                    chunks = rag.add_image(image_path)
+            except (OSError, RAGError) as exc:
+                st.error(f"Could not OCR and index the image: {exc}")
+            else:
+                st.success(
+                    f"Extracted and indexed {image_name} ({len(chunks)} chunks)."
+                )
+                with st.expander("Preview extracted text"):
+                    st.text("\n".join(chunk.text for chunk in chunks))
+
 st.divider()
 document_column, chunk_column, clear_column = st.columns([1, 1, 2])
 document_column.metric("Documents indexed", len(rag.documents))
@@ -167,7 +203,8 @@ if search_submitted:
         if not results:
             st.info("No matching chunks were found.")
         for index, result in enumerate(results, start=1):
-            source = result.chunk.metadata.get("source", "Unknown source")
+            source = str(result.chunk.metadata.get("source", "Unknown source"))
+            source = Path(source).name
             with st.expander(f"{index}. {source} — score {result.score:.3f}"):
                 st.text(result.chunk.text)
 
@@ -200,6 +237,7 @@ if answer_submitted:
             with st.expander("Sources"):
                 for citation in answer.citations:
                     st.write(
-                        f"{citation.source} — chunk {citation.chunk_index + 1} "
+                        f"{Path(citation.source).name} — "
+                        f"chunk {citation.chunk_index + 1} "
                         f"(score {citation.score:.3f})"
                     )
