@@ -103,6 +103,25 @@ class _AnthropicClient(Protocol):
     messages: _AnthropicMessagesClient
 
 
+class _GeminiResponse(Protocol):
+    text: str | None
+
+
+class _GeminiModelsClient(Protocol):
+    def generate_content(self, *, model: str, contents: str) -> _GeminiResponse: ...
+
+    def generate_content_stream(
+        self,
+        *,
+        model: str,
+        contents: str,
+    ) -> Iterable[_GeminiResponse]: ...
+
+
+class _GeminiClient(Protocol):
+    models: _GeminiModelsClient
+
+
 class AnthropicLLM:
     """LLM adapter for Anthropic's Messages API."""
 
@@ -136,6 +155,31 @@ class AnthropicLLM:
             messages=_anthropic_messages(prompt, history),
         ) as stream:
             yield from stream.text_stream
+
+
+class GeminiLLM:
+    """LLM adapter for Google's Gemini Developer API."""
+
+    def __init__(self, *, model: str, client: object | None = None) -> None:
+        self.model = model
+        self._client = cast(_GeminiClient, client) if client else _load_gemini_client()
+
+    def generate(self, prompt: str, *, history: Sequence[Message]) -> str:
+        response = self._client.models.generate_content(
+            model=self.model,
+            contents=_prompt_with_history(prompt, history),
+        )
+        if isinstance(response.text, str):
+            return response.text
+        raise LLMNotConfiguredError("Gemini response did not include text.")
+
+    def stream(self, prompt: str, *, history: Sequence[Message]) -> Iterable[str]:
+        for chunk in self._client.models.generate_content_stream(
+            model=self.model,
+            contents=_prompt_with_history(prompt, history),
+        ):
+            if isinstance(chunk.text, str):
+                yield chunk.text
 
 
 def _prompt_with_history(prompt: str, history: Sequence[Message]) -> str:
@@ -186,3 +230,17 @@ def _load_anthropic_client() -> _AnthropicClient:
         msg = "The installed anthropic package has no Anthropic client."
         raise LLMNotConfiguredError(msg)
     return cast(_AnthropicClient, client_factory())
+
+
+def _load_gemini_client() -> _GeminiClient:
+    try:
+        gemini_module = importlib.import_module("google.genai")
+    except ImportError as exc:
+        msg = "Install the 'gemini' extra to use GeminiLLM."
+        raise LLMNotConfiguredError(msg) from exc
+
+    client_factory = getattr(gemini_module, "Client", None)
+    if client_factory is None:
+        msg = "The installed google-genai package has no Client."
+        raise LLMNotConfiguredError(msg)
+    return cast(_GeminiClient, client_factory())

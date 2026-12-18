@@ -18,7 +18,7 @@ test, and extend.
 - optional lexical reranking
 - prompt construction
 - pluggable LLM interface
-- callable, OpenAI, and Anthropic LLM adapters
+- callable, OpenAI, Anthropic, and Gemini LLM adapters
 - streaming responses
 - source citations
 - conversation history
@@ -46,6 +46,7 @@ uv add "python-rag-framework[docx]"
 uv add "python-rag-framework[ocr]"
 uv add "python-rag-framework[openai]"
 uv add "python-rag-framework[anthropic]"
+uv add "python-rag-framework[gemini]"
 ```
 
 ## Quick Start
@@ -107,13 +108,15 @@ The demo lets you upload TXT or Markdown files, paste text, or upload an image
 for OCR, then search the indexed chunks in your browser. Image OCR also
 requires the Tesseract executable to be installed and available on `PATH`.
 Local search uses the built-in hashing embeddings and does not require an API
-key. To generate answers, configure an OpenAI or Anthropic model in the
+key. To generate answers, configure an OpenAI, Anthropic, or Gemini model in the
 interface and install its optional SDK:
 
 ```bash
 uv run --extra demo --extra ocr --extra openai streamlit run examples/streamlit_app.py
 # or
 uv run --extra demo --extra ocr --extra anthropic streamlit run examples/streamlit_app.py
+# or
+uv run --extra demo --extra ocr --extra gemini streamlit run examples/streamlit_app.py
 ```
 
 The API key is not written to a file, but is held in the local Streamlit

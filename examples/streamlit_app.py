@@ -6,11 +6,15 @@ from tempfile import TemporaryDirectory
 
 import streamlit as st
 
-from rag import RAG, AnthropicLLM, OpenAILLM
+from rag import RAG, AnthropicLLM, GeminiLLM, OpenAILLM
 from rag.exceptions import RAGError
 
 
-def _create_llm(provider: str, model: str, api_key: str) -> OpenAILLM | AnthropicLLM:
+def _create_llm(
+    provider: str,
+    model: str,
+    api_key: str,
+) -> OpenAILLM | AnthropicLLM | GeminiLLM:
     if provider == "OpenAI":
         provider_module = importlib.import_module("openai")
         client_factory = getattr(provider_module, provider)
@@ -19,10 +23,19 @@ def _create_llm(provider: str, model: str, api_key: str) -> OpenAILLM | Anthropi
         provider_module = importlib.import_module("anthropic")
         client_factory = getattr(provider_module, provider)
         return AnthropicLLM(model=model, client=client_factory(api_key=api_key))
+    if provider == "Gemini":
+        provider_module = importlib.import_module("google.genai")
+        return GeminiLLM(
+            model=model,
+            client=provider_module.Client(api_key=api_key),
+        )
     raise ValueError(f"Unsupported LLM provider: {provider}")
 
 
-def _rag_with_llm(rag: RAG, llm: OpenAILLM | AnthropicLLM) -> RAG:
+def _rag_with_llm(
+    rag: RAG,
+    llm: OpenAILLM | AnthropicLLM | GeminiLLM,
+) -> RAG:
     configured_rag = RAG(llm=llm)
     for document in rag.documents:
         configured_rag.add_text(document.text, metadata=document.metadata)
@@ -56,7 +69,7 @@ with st.expander("Configure answer generation"):
     )
     provider = st.selectbox(
         "Provider",
-        ["OpenAI", "Anthropic"],
+        ["OpenAI", "Anthropic", "Gemini"],
         key="llm_provider_choice",
     )
     extra = provider.lower()

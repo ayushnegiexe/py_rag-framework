@@ -4,7 +4,7 @@ from rag._version import __version__
 from rag.chunking import ChunkingConfig, TextChunker
 from rag.client import RAG
 from rag.embeddings import HashingEmbeddingModel, NgramHashingEmbeddingModel
-from rag.llms import AnthropicLLM, CallableLLM, OpenAILLM
+from rag.llms import AnthropicLLM, CallableLLM, GeminiLLM, OpenAILLM
 from rag.models import Answer, Chunk, Citation, Document, Message, SearchResult
 from rag.prompting import PromptBuilder
 from rag.retrieval import LexicalReranker
@@ -18,6 +18,7 @@ __all__ = [
     "ChunkingConfig",
     "Citation",
     "Document",
+    "GeminiLLM",
     "HashingEmbeddingModel",
     "InMemoryVectorStore",
     "Message",

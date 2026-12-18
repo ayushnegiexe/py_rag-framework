@@ -98,12 +98,14 @@ heavier capabilities optional.
 - Provider adapters:
   - `OpenAILLM`
   - `AnthropicLLM`
+  - `GeminiLLM`
 
 ### 8. Optional Integrations
 
 - `openai` extra for OpenAI integration.
 - `anthropic` extra for Anthropic integration.
-- `providers` extra for both provider SDKs.
+- `gemini` extra for Gemini integration.
+- `providers` extra for OpenAI, Anthropic, and Gemini SDKs.
 - `ocr` extra for OCR image loading.
 
 ## Current Status

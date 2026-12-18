@@ -9,6 +9,7 @@ from rag import (
     AnthropicLLM,
     CallableLLM,
     ChunkingConfig,
+    GeminiLLM,
     HashingEmbeddingModel,
     LexicalReranker,
     NgramHashingEmbeddingModel,
@@ -350,6 +351,31 @@ def test_anthropic_llm_adapter_uses_messages_api() -> None:
     assert list(llm.stream("Prompt", history=[])) == ["Anthropic", " stream"]
 
 
+def test_gemini_llm_adapter_generates_and_streams_with_history() -> None:
+    client = _FakeGeminiClient()
+    llm = GeminiLLM(model="gemini-test", client=client)
+    history = [Message(role="user", content="Earlier")]
+
+    text = llm.generate("Prompt", history=history)
+
+    assert text == "Gemini answer"
+    assert client.models.last_model == "gemini-test"
+    assert "Conversation history" in client.models.last_contents
+    assert list(llm.stream("Prompt", history=[])) == ["Gemini", " stream"]
+
+
+def test_gemini_llm_adapter_reports_response_without_text() -> None:
+    client = _FakeGeminiClient()
+    client.models.response_text = None
+    llm = GeminiLLM(model="gemini-test", client=client)
+
+    with pytest.raises(
+        LLMNotConfiguredError,
+        match="Gemini response did not include text",
+    ):
+        llm.generate("Prompt", history=[])
+
+
 def test_ocr_loader_reports_missing_or_failed_ocr_dependencies(tmp_path: Path) -> None:
     image_path = tmp_path / "scan.png"
     image_path.write_bytes(b"not a real image")
@@ -453,6 +479,43 @@ class _FakeAnthropicMessages:
 class _FakeAnthropicClient:
     def __init__(self) -> None:
         self.messages = _FakeAnthropicMessages()
+
+
+class _FakeGeminiResponse:
+    def __init__(self, text: str | None) -> None:
+        self.text = text
+
+
+class _FakeGeminiModels:
+    def __init__(self) -> None:
+        self.last_model = ""
+        self.last_contents = ""
+        self.response_text: str | None = "Gemini answer"
+
+    def generate_content(
+        self,
+        *,
+        model: str,
+        contents: str,
+    ) -> _FakeGeminiResponse:
+        self.last_model = model
+        self.last_contents = contents
+        return _FakeGeminiResponse(self.response_text)
+
+    def generate_content_stream(
+        self,
+        *,
+        model: str,
+        contents: str,
+    ) -> list[_FakeGeminiResponse]:
+        self.last_model = model
+        self.last_contents = contents
+        return [_FakeGeminiResponse("Gemini"), _FakeGeminiResponse(" stream")]
+
+
+class _FakeGeminiClient:
+    def __init__(self) -> None:
+        self.models = _FakeGeminiModels()
 
 
 def _minimal_pdf(text: str) -> bytes:

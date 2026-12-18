@@ -20,6 +20,7 @@ uv add "python-rag-framework[docx]"
 uv add "python-rag-framework[ocr]"
 uv add "python-rag-framework[openai]"
 uv add "python-rag-framework[anthropic]"
+uv add "python-rag-framework[gemini]"
 ```
 
 The core install intentionally stays small. PDF, DOCX, OCR, and provider SDKs
